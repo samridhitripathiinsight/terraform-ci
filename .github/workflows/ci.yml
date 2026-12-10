@@ -58,21 +58,13 @@ jobs:
       - name: Terraform Validate
         run: terraform validate
 
-      # Step 8: Package Terraform configuration
-      - name: Create artifact
-        run: |
-          tar -czf terraform-source.tar.gz \
-            --exclude='.git' \
-            --exclude='.terraform' \
-            --exclude='terraform.tfstate*' \
-            --exclude='terraform.tfvars' \
-            --exclude='terraform-source.tar.gz' \
-            .
-
-      # Step 9: Upload artifact
+      # Step 8: Upload artifact
       - name: Upload Terraform artifact
         uses: actions/upload-artifact@v4
         with:
           name: terraform-source
-          path: terraform-source.tar.gz
+          path: |
+            **/*.tf
+            **/*.tfvars.example
+            .terraform.lock.hcl
           retention-days: 7
