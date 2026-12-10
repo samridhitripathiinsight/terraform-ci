@@ -1,0 +1,78 @@
+
+name: Terraform CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  terraform-ci:
+    name: Terraform CI Checks
+    runs-on: ubuntu-latest
+
+    # Job-level variable
+    env:
+      DEPLOYMENT_ENV: dev
+
+    steps:
+      # Step 1: Checkout repository
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Step 2: Setup Terraform
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+
+      # Step 3: Use repository secret
+      - name: Check repository secret
+        env:
+          DEMO_SECRET: ${{ secrets.DEMO_SECRET }}
+        run: |
+          if [ -n "$DEMO_SECRET" ]; then
+            echo "Repository secret is configured."
+          else
+            echo "Repository secret is missing."
+            exit 1
+          fi
+
+      # Step 4: Access job-level variable
+      - name: Display deployment environment
+        run: |
+          echo "Deployment environment: $DEPLOYMENT_ENV"
+
+      # Step 5: Initialize Terraform
+      - name: Terraform Init
+        run: terraform init -backend=false -input=false
+
+      # Step 6: Check formatting
+      - name: Terraform Format
+        run: terraform fmt -check -recursive
+
+      # Step 7: Validate configuration
+      - name: Terraform Validate
+        run: terraform validate
+
+      # Step 8: Package Terraform configuration
+      - name: Create artifact
+        run: |
+          tar -czf terraform-source.tar.gz \
+            --exclude='.git' \
+            --exclude='.terraform' \
+            --exclude='terraform.tfstate*' \
+            --exclude='terraform.tfvars' \
+            --exclude='terraform-source.tar.gz' \
+            .
+
+      # Step 9: Upload artifact
+      - name: Upload Terraform artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-source
+          path: terraform-source.tar.gz
+          retention-days: 7
